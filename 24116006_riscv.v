@@ -41,6 +41,15 @@ wire[4:0] main_rd = imem_data[11:7];
 // immediate generator output
 wire [31:0] imm_gen_output;
 
+
+// MATH LOGIC WIRES
+wire [3:0] alu_control_wire; // input to ALU from ALU control
+wire[31:0] alu_mux_out; //carries the selection of the ALUSrc MUX into the ALU
+
+//outputs of alu
+wire[31:0] alu_result;
+wire alu_zeroflag;
+
 pc my_pc(
     .clk(clk),
     .rst(rst),
@@ -82,10 +91,43 @@ imm_gen my_imm_gen(
     .imm_compiled(imm_gen_output)
 );
 
+alu_control my_alu_control(
+    .ALUOp(ctrl_alu_op),
+    .func3(imem_data[14:12]),
+    .func7_5(imem_data[30]),
+    .op5(imem_data[5]),
+    .ALUControl(alu_control_wire)
+);
 
+mux2to1 alu_src_mux( //to choose whether there is rs2 or immediate
+    .in0(rf_rd2),
+    .in1(imm_gen_output),
+    .deter(ctrl_alu_src),
+    .out(alu_mux_out)
+);
+
+alu my_alu(
+    .A(rf_rd1),
+    .B(rf_rd2),
+    .ALUControl(alu_control_wire),
+    .ALUResult(alu_result),
+    .ZeroFlag(alu_zeroflag)
+);
+
+mux2to1 result_src_mux( //to decide what data flows backto be stored into register file
+    .in0(alu_result),
+    .in1(dmem_rdata), //data loaded from external memory
+    .deter(ctrl_result_src),
+    .out(placeholder)
+);
 
 
 assign imem_addr = current_pc;
 assign pc_out = current_pc;
 assign reg_write_data = placeholder;
+
+
+assign dmem_addr = alu_result;
+assign dmem_wdata = rf_rd2;
+assign dmem_we = ctrl_mem_write;
 endmodule
