@@ -16,7 +16,12 @@ module riscv_processor(
 
 //pc related wires
 wire[31:0] current_pc;
-wire[31:0] pc_plus4;
+wire pc_src;
+
+wire[31:0] branch_target;
+wire[31:0] pc_plus_4;
+
+wire[31:0] new_pc;
 
 //control unit wires
 wire ctrl_reg_write;
@@ -53,13 +58,27 @@ wire alu_zeroflag;
 pc my_pc(
     .clk(clk),
     .rst(rst),
-    .next_pc(pc_plus4),
+    .next_pc(new_pc),
     .pc(current_pc)
 );
 
 pc_adder my_pc_adder(
     .pc_input(current_pc),
-    .pc_output(pc_plus4)
+    .pc_output(pc_plus_4)
+);
+
+branch_adder my_branch_adder(
+    .pc_in(current_pc),
+    .imm_in(imm_gen_output),
+    .pc_out(branch_target)
+);
+
+assign pc_src = alu_zeroflag & ctrl_branch;
+mux2to1 pc_decider(
+    .in0(pc_plus_4),
+    .in1(branch_target),
+    .deter(pc_src),
+    .out(new_pc)
 );
 
 control_unit my_cu( // control unit instance creation and linking to main wires
@@ -108,7 +127,7 @@ mux2to1 alu_src_mux( //to choose whether there is rs2 or immediate
 
 alu my_alu(
     .A(rf_rd1),
-    .B(rf_rd2),
+    .B(alu_mux_out),
     .ALUControl(alu_control_wire),
     .ALUResult(alu_result),
     .ZeroFlag(alu_zeroflag)
