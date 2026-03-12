@@ -56,6 +56,19 @@ wire[31:0] alu_mux_out; //carries the selection of the ALUSrc MUX into the ALU
 wire[31:0] alu_result;
 wire alu_zeroflag;
 
+// memory formatter wires
+wire [31:0] formatted_mem_read;
+wire [31:0] formatted_mem_write;
+
+memory_formatter my_mem_format(
+    .alu_addr(alu_result),
+    .mem_rdata(dmem_rdata),
+    .rs2_data(rf_rd2),
+    .funct3(imem_data[14:12]),
+    .formatted_rdata(formatted_mem_read),
+    .formatted_wdata(formatted_mem_write)
+);
+
 pc my_pc(
     .clk(clk),
     .rst(rst),
@@ -146,7 +159,7 @@ alu my_alu(
 
 mux5to1 result_src_mux( // UPGRADED to 5-to-1 MUX
     .in0(alu_result),       
-    .in1(dmem_rdata),       
+    .in1(formatted_mem_read),       
     .in2(pc_plus_4),        
     .in3(imm_gen_output),   
     .in4(branch_target),    // NEW: Routes PC + Imm directly into the register!
@@ -161,6 +174,6 @@ assign reg_write_data = placeholder;
 
 
 assign dmem_addr = alu_result;
-assign dmem_wdata = rf_rd2;
+assign dmem_wdata = formatted_mem_write;
 assign dmem_we = ctrl_mem_write;
 endmodule

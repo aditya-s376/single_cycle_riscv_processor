@@ -21,7 +21,7 @@ always@(*) begin
     4'b0110 : ALUResult = A >> B[4:0];
 
     //arithmetic right shift:
-    4'b0111 : ALUResult = $signed(A) << B[4:0];
+    4'b0111 : ALUResult = $signed(A) >>> B[4:0];
 
     //SLTs:
     4'b1000: ALUResult = ($signed(A) < $signed(B)) ? 32'b1: 32'b0;
