@@ -29,7 +29,8 @@ wire ctrl_alu_src;
 wire ctrl_mem_write;
 wire ctrl_mem_read;
 wire ctrl_branch;
-wire ctrl_result_src;
+wire [2:0] ctrl_result_src;
+wire ctrl_jump;
 wire [1:0] ctrl_alu_op;
 wire [2:0] ctrl_imm_src;
 
@@ -73,7 +74,16 @@ branch_adder my_branch_adder(
     .pc_out(branch_target)
 );
 
-assign pc_src = alu_zeroflag & ctrl_branch;
+wire take_branch;
+branch_unit my_bu(
+    .rs1(rf_rd1),
+    .rs2(rf_rd2),
+    .Branch(ctrl_branch),
+    .funct3(imem_data[14:12]),
+    .TakeBranch(take_branch)
+);
+
+assign pc_src = take_branch | ctrl_jump;
 mux2to1 pc_decider(
     .in0(pc_plus_4),
     .in1(branch_target),
@@ -90,7 +100,8 @@ control_unit my_cu( // control unit instance creation and linking to main wires
     .Branch(ctrl_branch),
     .ResultSrc(ctrl_result_src),
     .ALUOp(ctrl_alu_op),
-    .ImmSrc(ctrl_imm_src)
+    .ImmSrc(ctrl_imm_src),
+    .Jump(ctrl_jump)
 );
 
 register_file my_rf(
@@ -133,11 +144,14 @@ alu my_alu(
     .ZeroFlag(alu_zeroflag)
 );
 
-mux2to1 result_src_mux( //to decide what data flows backto be stored into register file
-    .in0(alu_result),
-    .in1(dmem_rdata), //data loaded from external memory
-    .deter(ctrl_result_src),
-    .out(placeholder)
+mux5to1 result_src_mux( // UPGRADED to 5-to-1 MUX
+    .in0(alu_result),       
+    .in1(dmem_rdata),       
+    .in2(pc_plus_4),        
+    .in3(imm_gen_output),   
+    .in4(branch_target),    // NEW: Routes PC + Imm directly into the register!
+    .sel(ctrl_result_src),  
+    .out(placeholder)       
 );
 
 
