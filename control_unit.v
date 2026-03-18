@@ -9,7 +9,8 @@ module control_unit(
     output reg[2:0] ResultSrc,   //codes 00 to 11 for 4 types of instructions
     output reg [1:0] ALUOp, // Tells the ALU Control what category of math to do
     output reg [2:0] ImmSrc, // Tells the Immediate Generator how to slice the bits
-    output reg Jump //unconditoinal jump indicator
+    output reg Jump, //unconditoinal jump indicator
+    output reg Jalr
     );
 
     wire[6:0] opcode = instruction[6:0]; //get the opcode
@@ -26,6 +27,7 @@ module control_unit(
         ALUOp     = 2'b00;
         ImmSrc    = 3'b000;
         Jump = 1'b0;
+        Jalr = 1'b0;
 
         case(opcode)
         7'b0110011: begin //Rtype
@@ -79,6 +81,7 @@ module control_unit(
                 ImmSrc = 3'b000;   // I-Type immediate slicing
                 ALUOp = 2'b00;     // Add rs1 + imm
                 ResultSrc = 3'b010; // 10 = Save PC+4 to the register!
+                Jalr = 1'b1;
             end
 
          7'b0110111: begin  // LUI

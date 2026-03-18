@@ -33,6 +33,7 @@ wire [2:0] ctrl_result_src;
 wire ctrl_jump;
 wire [1:0] ctrl_alu_op;
 wire [2:0] ctrl_imm_src;
+wire ctrl_jalr;
 
 //register file wires
 wire [31:0] rf_rd1;
@@ -97,12 +98,8 @@ branch_unit my_bu(
 );
 
 assign pc_src = take_branch | ctrl_jump;
-mux2to1 pc_decider(
-    .in0(pc_plus_4),
-    .in1(branch_target),
-    .deter(pc_src),
-    .out(new_pc)
-);
+assign new_pc = ctrl_jalr ? alu_result :
+                (pc_src ? branch_target : pc_plus_4);
 
 control_unit my_cu( // control unit instance creation and linking to main wires
     .instruction(imem_data),
@@ -114,7 +111,8 @@ control_unit my_cu( // control unit instance creation and linking to main wires
     .ResultSrc(ctrl_result_src),
     .ALUOp(ctrl_alu_op),
     .ImmSrc(ctrl_imm_src),
-    .Jump(ctrl_jump)
+    .Jump(ctrl_jump),
+    .Jalr(ctrl_jalr)
 );
 
 register_file my_rf(
